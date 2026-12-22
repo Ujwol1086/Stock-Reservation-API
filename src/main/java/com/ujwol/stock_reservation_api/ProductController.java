@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,7 +36,7 @@ public class ProductController {
         products.put(product.id(), product);
         return product;
     }
-    @RequestMapping("/{id}")
+    @GetMapping("/{id}")
     public Product getProduct(@PathVariable("id") long id) {
         Product product = products.get(id);
         if (product == null) {
