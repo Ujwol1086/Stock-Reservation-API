@@ -35,6 +35,16 @@ class ProductControllerTest {
     }
 
     @Test
+    void rejectsFractionalStock() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name":"Notebook","stock":1.9}
+                        """))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void createsProductWithValidData() throws Exception {
         mockMvc.perform(post("/products")
                 .contentType(MediaType.APPLICATION_JSON)
