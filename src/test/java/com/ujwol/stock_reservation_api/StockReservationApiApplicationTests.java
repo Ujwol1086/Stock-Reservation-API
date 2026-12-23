@@ -2,8 +2,10 @@ package com.ujwol.stock_reservation_api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest(properties = "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
+@SpringBootTest
+@ActiveProfiles("test")
 class StockReservationApiApplicationTests {
 
 	@Test

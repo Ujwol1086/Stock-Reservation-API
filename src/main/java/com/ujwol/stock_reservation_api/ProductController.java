@@ -1,9 +1,5 @@
 package com.ujwol.stock_reservation_api;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,11 +13,13 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/products")
 public class ProductController {
-    private final Map<Long, Product> products = new ConcurrentHashMap<>();
-    private final AtomicLong nextId = new AtomicLong(1);
+    private final ProductRepository productRepository;
+
+    public ProductController(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
 
     public record CreateProductRequest(String name, Integer stock) {}
-    public record Product(long id, String name, int stock) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -32,17 +30,13 @@ public class ProductController {
                     HttpStatus.BAD_REQUEST, "Name and non-negative stock are required");
         }
 
-        var product = new Product(nextId.getAndIncrement(), request.name(), request.stock());
-        products.put(product.id(), product);
-        return product;
+        return productRepository.save(new Product(request.name(), request.stock()));
     }
+
     @GetMapping("/{id}")
     public Product getProduct(@PathVariable("id") long id) {
-        Product product = products.get(id);
-        if (product == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
-        }
-        return product;
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
     }
 }
 
