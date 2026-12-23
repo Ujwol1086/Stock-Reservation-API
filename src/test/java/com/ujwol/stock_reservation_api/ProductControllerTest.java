@@ -2,6 +2,8 @@ package com.ujwol.stock_reservation_api;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -62,6 +64,69 @@ class ProductControllerTest {
             .andExpect(jsonPath("$.id").value(id))
             .andExpect(jsonPath("$.name").value("Pencil"))
             .andExpect(jsonPath("$.stock").value(8));
+    }
+
+    @Test
+    void reservingTwoOfFiveUnitsLeavesThreeAvailable() throws Exception {
+        long id = createProductWithFiveUnits();
+
+        mockMvc.perform(post("/products/{id}/reservations", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"quantity":2}
+                        """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock").value(3));
+
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock").value(3));
+    }
+
+    private long createProductWithFiveUnits() throws Exception {
+        String createdProduct = mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name":"Notebook","stock":5}
+                        """))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(createdProduct).read("$.id", Long.class);
+    }
+
+    @Test
+    void insufficientStockReturnsConflictAndPreservesStock() throws Exception {
+        long id = createProductWithFiveUnits();
+
+        mockMvc.perform(post("/products/{id}/reservations", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"quantity":6}
+                        """))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/products/{id}", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock").value(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"quantity\":0}", "{\"quantity\":-1}", "{\"quantity\":1.5}"})
+    void invalidReservationQuantityReturnsBadRequest(String body) throws Exception {
+        mockMvc.perform(post("/products/{id}/reservations", createProductWithFiveUnits())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reservingMissingProductReturnsNotFound() throws Exception {
+        mockMvc.perform(post("/products/0/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"quantity":1}
+                        """))
+            .andExpect(status().isNotFound());
     }
 
     @Test
